@@ -836,7 +836,8 @@ local LoadServer = {
     "监狱人生",
     "战壕战斗",
     "暴力区",
-    "狙击竞技场",}
+    "狙击竞技场",
+     "艾莉(访问艾莉)",}
 
 local Developers = {
     {name = "不公开作者", role = "脚本作者", desc = "作者信息暂不公开"},
@@ -956,6 +957,8 @@ local ServerScriptStatus = {
     {name = "暴力区",               
   status = "green"},
   {name = "狙击竞技场",               
+  status = "green"},
+   {name = "艾莉(访问艾莉)",               
   status = "green"},
 }
 
@@ -1510,6 +1513,7 @@ local GameIds = {
     ["战壕战斗"] = 12141819334,
     ["暴力区"] = 93978595733734,
     ["狙击竞技场"] = {[119259569670784]=true, [9534705677]=true},
+    ["艾莉(访问艾莉)"] = 82548198879691,
     }
 
 local GameScripts = {
@@ -55655,6 +55659,10 @@ loadstring(game:HttpGet("https://pastefy.app/ShkDhC4t/raw"))()
 
 ["狙击竞技场"] = [==[
 loadstring(game:HttpGet("https://pastefy.app/w2QnjUxn/raw"))()
+]==],
+
+["艾莉(访问艾莉)"] = [==[
+loadstring(game:HttpGet("https://pastefy.app/SbGKpYgh/raw"))()
 ]==],
 -- 游戏脚本分区：CSGO
 -- ============================================================
