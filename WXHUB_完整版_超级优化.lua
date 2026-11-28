@@ -12377,12 +12377,13 @@ do
                 Str = DisplayValue and tostring(DisplayValue) or ""
 
                 if Str ~= "" and Info.FormatDisplayValue then
-                    Str = tostring(Info.FormatDisplayValue(Str))
+                    Str = tostring(Info.FormatDisplayValue(Str, DisplayValue))
                 end
             end
 
-            if #Str > 25 then
-                Str = Str:sub(1, 22) .. "..."
+            local WXMaxDisplayLen = tonumber(Info.DisplayMaxLength) or 25
+            if #Str > WXMaxDisplayLen then
+                Str = Str:sub(1, WXMaxDisplayLen - 3) .. "..."
             end
 
             DisplayButton.Text = (Str == "" and "---" or Str)
@@ -25243,6 +25244,28 @@ end
 						local v46 = nil
 						local v47 = nil
 
+						-- [WX HUB 修改] 吸附目标指定：下拉框选了具体玩家则直接锁定该玩家；
+						-- 人不在场/已死亡则返回 nil 让吸附直接停止，不会随机抓别人
+						local wxSelectedName = rawget(_G, "WXHUB_WeldTargetName")
+						if wxSelectedName and wxSelectedName ~= "" then
+							for _, wxP in ipairs(tbl32) do
+								if typeof(wxP) == "Instance" and wxP:IsA("Player") and wxP.Name == wxSelectedName then
+									local wxChar = wxP.Character
+									if wxChar then
+										local wxHum = wxChar:FindFirstChildOfClass("Humanoid")
+										if wxHum and wxHum.Health > 0 then
+											local wxRoot = wxHum.RootPart or wxChar:FindFirstChild("HumanoidRootPart")
+											if wxRoot then
+												return wxRoot, wxP
+											end
+										end
+									end
+									return nil, nil
+								end
+							end
+							return nil, nil
+						end
+						
 						for _, v48 in ipairs(tbl32) do
 							if not (v48 == localPlayer3 or typeof(v48) == "Instance" and v48:IsA("Model") and v48 == localPlayer3.Character) then
 								local character2 = typeof(v48) == "Instance" and v48:IsA("Player") and v48.Character or v48
@@ -25491,6 +25514,37 @@ end
 							end
 
 							if v46 and v46.Parent then
+								-- [WX HUB 修改] 吸附目标动态管理（仅指定模式下做死亡重锁）
+								if rawget(_G, "WXHUB_WeldRetarget") then
+									rawset(_G, "WXHUB_WeldRetarget", nil)
+									local wxNewRoot, wxNewPlayer = fn70()
+									if wxNewPlayer then
+										v46 = wxNewPlayer
+										v45 = wxNewRoot
+										tbl21.player = wxNewPlayer
+										tbl21.target = wxNewRoot
+										local wxShow = typeof(wxNewPlayer) == "Instance" and wxNewPlayer:IsA("Player") and (wxNewPlayer.DisplayName .. " (" .. wxNewPlayer.Name .. ")") or tostring(wxNewPlayer)
+										v24:Notify({ Title = "吸附", Content = "已切换目标: " .. wxShow, Time = 2 })
+									end
+								end
+								local wxSel2 = rawget(_G, "WXHUB_WeldTargetName")
+								if wxSel2 and wxSel2 ~= "" then
+									local wxChar2 = typeof(v46) == "Instance" and v46:IsA("Player") and v46.Character or v46
+									local wxHum2 = wxChar2 and wxChar2:FindFirstChildOfClass("Humanoid")
+									if not (wxChar2 and wxHum2 and wxHum2.Health > 0) then
+										local wxRoot3, wxPlayer3 = fn70()
+										if wxPlayer3 and typeof(wxPlayer3) == "Instance" and wxPlayer3.Name == wxSel2 then
+											v46 = wxPlayer3
+											v45 = wxRoot3
+											tbl21.player = wxPlayer3
+											tbl21.target = wxRoot3
+										else
+											v24:Notify({ Title = "吸附", Content = "目标不可用，吸附已关闭", Time = 3 })
+											fn71()
+											return
+										end
+									end
+								end
 								local character3 = typeof(v46) == "Instance" and v46:IsA("Player") and v46.Character or v46
 
 								if character3 then
@@ -39250,6 +39304,39 @@ end
 							end,
 						})
 
+						Keybinds:AddDropdown("WeldTarget", {
+							Text = "吸附目标(不选=自动跟随鼠标)",
+							SpecialType = "Player",
+							ExcludeLocalPlayer = true,
+							AllowNull = true,
+							DisplayMaxLength = 60,
+							FormatListValue = function(wxP)
+								if typeof(wxP) == "Instance" and wxP:IsA("Player") then
+									return wxP.DisplayName .. " (" .. wxP.Name .. ")"
+								end
+								return tostring(wxP)
+							end,
+							FormatDisplayValue = function(wxStr, wxRaw)
+								if typeof(wxRaw) == "Instance" and wxRaw:IsA("Player") then
+									return wxRaw.DisplayName .. " (" .. wxRaw.Name .. ")"
+								end
+								return wxStr
+							end,
+							Callback = function(wxArg)
+								if typeof(wxArg) == "Instance" and wxArg:IsA("Player") then
+									_G.WXHUB_WeldTargetName = wxArg.Name
+								else
+									_G.WXHUB_WeldTargetName = nil
+								end
+								-- 吸附进行中切换目标：立即重新锁定，不用关开一次
+								pcall(function()
+									if toggles.TogWeld.Value then
+										_G.WXHUB_WeldRetarget = true
+									end
+								end)
+							end,
+						})
+						
 						Keybinds:AddSlider("WeldOffsetX", { Text = "吸附 X", Default = 0, Min = -25, Max = 25, Rounding = 0 })
 						Keybinds:AddSlider("WeldOffsetY", { Text = "吸附 Y", Default = 0, Min = -25, Max = 25, Rounding = 0 })
 						Keybinds:AddSlider("WeldOffsetZ", { Text = "吸附 Z", Default = 0, Min = -25, Max = 25, Rounding = 0 })
